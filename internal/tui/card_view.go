@@ -6,25 +6,55 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/charmbracelet/glamour"
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/glamour/v2"
+	"charm.land/lipgloss/v2"
 )
 
 var (
-	rendererMap  = make(map[string]*glamour.TermRenderer)
-	rendererMu   sync.Mutex
-	currentTheme = "auto"
+	rendererMap     = make(map[string]*glamour.TermRenderer)
+	rendererMu      sync.Mutex
+	currentTheme    = "auto"
+	detectedDark    = true
+	detectedDarkSet = false
 )
 
-// SetTheme sets the active TUI theme ("auto", "light", "dark").
+// SetTheme sets the active TUI theme ("auto", "light", "dark") and applies matching styles.
 func SetTheme(theme string) {
 	rendererMu.Lock()
-	defer rendererMu.Unlock()
 	currentTheme = strings.ToLower(strings.TrimSpace(theme))
+	light := isLightModeLocked(false)
+	applyTheme(!light)
+	rendererMu.Unlock()
+}
+
+// DetectTerminalTheme queries the terminal background color when theme is "auto"
+// and no environment override is set. Intended for standalone CLI commands;
+// Bubble Tea sessions receive tea.BackgroundColorMsg instead.
+func DetectTerminalTheme() {
+	rendererMu.Lock()
+	light := isLightModeLocked(true)
+	applyTheme(!light)
+	rendererMu.Unlock()
+}
+
+// SetDetectedDarkBackground updates the detected terminal background color (e.g. from Bubble Tea).
+func SetDetectedDarkBackground(isDark bool) {
+	rendererMu.Lock()
+	detectedDark = isDark
+	detectedDarkSet = true
+	light := isLightModeLocked(false)
+	applyTheme(!light)
+	rendererMu.Unlock()
 }
 
 // IsLightMode determines whether light mode styling should be used.
 func IsLightMode() bool {
+	rendererMu.Lock()
+	defer rendererMu.Unlock()
+	return isLightModeLocked(false)
+}
+
+func isLightModeLocked(allowQuery bool) bool {
 	if currentTheme == "light" {
 		return true
 	}
@@ -44,7 +74,11 @@ func IsLightMode() bool {
 			}
 		}
 	}
-	return !lipgloss.HasDarkBackground()
+	if !detectedDarkSet && allowQuery {
+		detectedDark = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
+		detectedDarkSet = true
+	}
+	return !detectedDark
 }
 
 // RenderMarkdown renders markdown text using Glamour with the active theme style.

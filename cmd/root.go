@@ -42,9 +42,15 @@ Usage:
 		// Set TUI theme
 		tui.SetTheme(flagTheme)
 
-		// Don't initialize DB for help or version commands
+		// Don't initialize DB or query terminal for help or version commands
 		if cmd.Name() == "help" || cmd.Name() == "version" {
 			return nil
+		}
+
+		// Query terminal background color for standalone CLI commands;
+		// Bubble Tea sessions detect it asynchronously via tea.BackgroundColorMsg.
+		if cmd.Name() != "drill" && cmd.Name() != "rota" {
+			tui.DetectTerminalTheme()
 		}
 
 		dbPath := config.ResolveDBPath(flagDBPath)

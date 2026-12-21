@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	gofsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 	"github.com/spf13/cobra"
 
@@ -100,7 +100,7 @@ var drillCmd = &cobra.Command{
 
 		// 3. Launch Bubble Tea TUI
 		app := tui.NewAppModel(store, scheduler, cards)
-		p := tea.NewProgram(app, tea.WithAltScreen())
+		p := tea.NewProgram(app)
 		if _, err := p.Run(); err != nil {
 			return fmt.Errorf("error running review session: %w", err)
 		}
