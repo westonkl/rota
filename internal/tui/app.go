@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	gofsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 
 	"github.com/westonkl/rota/internal/card"
@@ -78,11 +78,15 @@ func NewAppModel(store *db.Store, scheduler *fsrs.Scheduler, cards []*card.Card)
 }
 
 func (m *AppModel) Init() tea.Cmd {
-	return nil
+	return tea.RequestBackgroundColor
 }
 
 func (m *AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		SetDetectedDarkBackground(msg.IsDark())
+		return m, nil
+
 	case tea.WindowSizeMsg:
 		if msg.Width > 0 {
 			m.width = msg.Width
@@ -92,16 +96,17 @@ func (m *AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		key := msg.String()
+		k := msg.Key()
 
 		// 1. Quit handlers
-		if msg.Type == tea.KeyCtrlC || msg.Type == tea.KeyEsc || key == "q" || key == "Q" || key == "esc" {
+		if key == "ctrl+c" || k.Code == tea.KeyEsc || key == "q" || key == "Q" || key == "esc" {
 			return m, tea.Quit
 		}
 
 		// 2. Space / Enter to reveal card or advance
-		if msg.Type == tea.KeySpace || key == " " || key == "space" {
+		if k.Code == tea.KeySpace || key == " " || key == "space" {
 			if m.state == StateReviewing && !m.revealed {
 				m.revealed = true
 				m.statusMessage = ""
@@ -109,7 +114,7 @@ func (m *AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 
-		if msg.Type == tea.KeyEnter || key == "enter" || key == "\r" || key == "\n" {
+		if k.Code == tea.KeyEnter || key == "enter" || key == "\r" || key == "\n" {
 			if m.state == StateReviewing {
 				if !m.revealed {
 					m.revealed = true
@@ -127,13 +132,13 @@ func (m *AppModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		// 3. Grading (when card is revealed)
 		if m.state == StateReviewing && m.revealed {
 			switch {
-			case key == "1" || key == "a" || key == "A" || msg.Type == tea.KeyLeft:
+			case key == "1" || key == "a" || key == "A" || k.Code == tea.KeyLeft:
 				return m.handleRating(gofsrs.Again)
-			case key == "2" || key == "h" || key == "H" || msg.Type == tea.KeyDown:
+			case key == "2" || key == "h" || key == "H" || k.Code == tea.KeyDown:
 				return m.handleRating(gofsrs.Hard)
-			case key == "3" || key == "g" || key == "G" || msg.Type == tea.KeyUp:
+			case key == "3" || key == "g" || key == "G" || k.Code == tea.KeyUp:
 				return m.handleRating(gofsrs.Good)
-			case key == "4" || key == "d" || key == "D" || msg.Type == tea.KeyRight:
+			case key == "4" || key == "d" || key == "D" || k.Code == tea.KeyRight:
 				return m.handleRating(gofsrs.Easy)
 			}
 		}
@@ -276,17 +281,20 @@ func (m *AppModel) openInEditorCmd() tea.Cmd {
 	})
 }
 
-func (m *AppModel) View() string {
+func (m *AppModel) View() tea.View {
+	var content string
 	switch m.state {
 	case StateEmpty:
-		return m.viewEmpty()
+		content = m.viewEmpty()
 	case StateFinished:
-		return m.viewFinished()
+		content = m.viewFinished()
 	case StateReviewing:
-		return m.viewReviewing()
-	default:
-		return ""
+		content = m.viewReviewing()
 	}
+
+	v := tea.NewView(content)
+	v.AltScreen = true
+	return v
 }
 
 func (m *AppModel) viewEmpty() string {

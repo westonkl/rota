@@ -2,10 +2,11 @@ package tui
 
 import (
 	"fmt"
+	"image/color"
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	gofsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 	"github.com/westonkl/rota/internal/db"
 )
@@ -131,7 +132,7 @@ func RenderStatsView(stats *db.StatsSummary) string {
 	return b.String()
 }
 
-func renderBar(percent float64, color lipgloss.TerminalColor) string {
+func renderBar(percent float64, col color.Color) string {
 	width := 20
 	filled := int((percent / 100.0) * float64(width))
 	if filled > width {
@@ -140,5 +141,5 @@ func renderBar(percent float64, color lipgloss.TerminalColor) string {
 	empty := max(width-filled, 0)
 
 	bar := strings.Repeat("█", filled) + strings.Repeat("░", empty)
-	return lipgloss.NewStyle().Foreground(color).Render(bar)
+	return lipgloss.NewStyle().Foreground(col).Render(bar)
 }

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
 	gofsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 	"github.com/spf13/cobra"
 
