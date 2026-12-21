@@ -73,9 +73,9 @@ Usage:
 			store.Close()
 		}
 	},
-	Run: func(cmd *cobra.Command, args []string) {
+	RunE: func(cmd *cobra.Command, args []string) error {
 		// Default to running drill
-		drillCmd.Run(cmd, args)
+		return drillCmd.RunE(cmd, args)
 	},
 }
 
